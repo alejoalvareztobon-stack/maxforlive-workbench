@@ -1,0 +1,4 @@
+interface:
+  display_name: "Max for Live Workbench"
+  short_description: "Build and validate original Ableton Max for Live devices."
+  default_prompt: "Use $maxforlive-workbench to build an editable Max for Live device for my musical brief."
