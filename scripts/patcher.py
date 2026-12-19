@@ -9,15 +9,17 @@ from pathlib import Path
 
 
 KINDS = ("audio-effect", "midi-effect", "instrument", "midi-tool")
+DEFAULT_MAX_MAJOR = 9
 
 
 class Patch:
     """Small JSON writer. Ports must be checked against Max object references."""
 
-    def __init__(self, max_major=8):
+    def __init__(self, max_major=DEFAULT_MAX_MAJOR, *, max_minor=0, max_revision=0):
         self.patcher = {
             "fileversion": 1,
-            "appversion": {"major": max_major, "minor": 0, "revision": 0, "architecture": "x64"},
+            "appversion": {"major": max_major, "minor": max_minor,
+                           "revision": max_revision, "architecture": "x64"},
             "classnamespace": "box",
             "rect": [80.0, 80.0, 720.0, 480.0],
             "openinpresentation": 1,
@@ -68,7 +70,7 @@ class Patch:
         return {"patcher": self.patcher}
 
 
-def stereo_trim(max_major=8):
+def stereo_trim(max_major=DEFAULT_MAX_MAJOR):
     p = Patch(max_major)
     p.comment(1, "Stereo Trim", [25, 15, 160, 22], [10, 8, 160, 22])
     source = p.obj(2, "plugin~", [30, 70, 65, 22], 2, ["signal", "signal"])
@@ -91,7 +93,7 @@ def stereo_trim(max_major=8):
     return p
 
 
-def midi_through(max_major=8):
+def midi_through(max_major=DEFAULT_MAX_MAJOR):
     p = Patch(max_major)
     p.comment(1, "MIDI Through", [25, 15, 150, 22], [10, 8, 150, 22])
     p.comment(2, "Passes incoming MIDI bytes unchanged.", [25, 50, 250, 22], [10, 35, 220, 22])
@@ -101,7 +103,7 @@ def midi_through(max_major=8):
     return p
 
 
-def sine_pluck(max_major=8):
+def sine_pluck(max_major=DEFAULT_MAX_MAJOR):
     p = Patch(max_major)
     p.comment(1, "Sine Pluck", [25, 15, 160, 22], [10, 8, 160, 22])
     p.comment(2, "Mono / velocity / fixed decay", [25, 45, 200, 22], [10, 35, 195, 22])
@@ -294,13 +296,27 @@ def load(path):
                       object_pairs_hook=unique_keys, parse_constant=reject_constant)
 
 
+def parse_max_version(value):
+    parts = value.split(".")
+    if len(parts) != 3 or any(not part.isascii() or not part.isdecimal() for part in parts):
+        raise argparse.ArgumentTypeError("use MAJOR.MINOR.REVISION, for example 9.1.5")
+    version = tuple(map(int, parts))
+    if version[0] not in (8, 9):
+        raise argparse.ArgumentTypeError("this writer supports Max 8 and 9 format metadata")
+    return version
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     new = commands.add_parser("new", help="write an editable starter patch")
     new.add_argument("kind", choices=STARTERS)
     new.add_argument("output", type=Path)
-    new.add_argument("--max-major", type=int, choices=(8, 9), default=8)
+    version_options = new.add_mutually_exclusive_group()
+    version_options.add_argument("--max-major", type=int, choices=(8, 9), default=DEFAULT_MAX_MAJOR,
+                                 help="Max format major (default: 9)")
+    version_options.add_argument("--max-version", type=parse_max_version,
+                                 help="exact format metadata, e.g. 9.1.5 or 8.6.2")
     new.add_argument("--force", action="store_true", help="replace an existing source file")
     check = commands.add_parser("validate", help="check patch structure and optional root I/O contract")
     check.add_argument("files", nargs="+", type=Path)
@@ -311,7 +327,9 @@ def main(argv=None):
         try:
             if args.output.suffix.lower() != ".maxpat":
                 raise ValueError("output must use .maxpat; save native .amxd through Max for Live")
-            document = STARTERS[args.kind](args.max_major).document()
+            major, minor, revision = args.max_version or (args.max_major, 0, 0)
+            document = STARTERS[args.kind](major).document()
+            document["patcher"]["appversion"].update(minor=minor, revision=revision)
             errors, warnings = validate(document, args.kind)
             if errors or warnings:
                 raise ValueError("starter validation failed: " + "; ".join(errors + warnings))

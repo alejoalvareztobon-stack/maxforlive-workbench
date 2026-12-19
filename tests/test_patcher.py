@@ -13,6 +13,12 @@ from patcher import Patch, STARTERS, load, validate  # noqa: E402
 
 
 class StarterTests(unittest.TestCase):
+    def test_default_metadata_is_max_9(self):
+        self.assertEqual(Patch().patcher["appversion"]["major"], 9)
+        for make in STARTERS.values():
+            self.assertEqual(make().patcher["appversion"]["major"], 9)
+        self.assertEqual(Patch(9, max_minor=1, max_revision=5).patcher["appversion"]["revision"], 5)
+
     def test_each_starter_validates_for_both_versions(self):
         for kind, make in STARTERS.items():
             for version in (8, 9):
@@ -28,6 +34,14 @@ class StarterTests(unittest.TestCase):
             with self.subTest(kind=kind):
                 supplied = ROOT / "assets" / "starters" / f"{name}.maxpat"
                 self.assertEqual(load(supplied), STARTERS[kind]().document())
+
+    def test_legacy_and_modern_starter_graphs_match(self):
+        for kind, make in STARTERS.items():
+            with self.subTest(kind=kind):
+                old, new = make(8).patcher, make(9).patcher
+                old.pop("appversion")
+                new.pop("appversion")
+                self.assertEqual(old, new)
 
     def test_audio_trim_paths_and_initial_value(self):
         graph = STARTERS["audio-effect"]().patcher
@@ -138,6 +152,22 @@ class CLITests(unittest.TestCase):
             result = self.call("validate", str(one), str(two), "--strict")
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("two.maxpat: 0 error(s), 0 warning(s)", result.stdout)
+
+    def test_explicit_version_metadata(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "target.maxpat"
+            for options, expected in (([], (9, 0, 0)), (["--max-major", "8"], (8, 0, 0)),
+                                      (["--max-version", "8.6.2"], (8, 6, 2)),
+                                      (["--max-version", "9.1.5"], (9, 1, 5)),
+                                      (["--max-version", "9.2.2"], (9, 2, 2))):
+                with self.subTest(options=options):
+                    result = self.call("new", "audio-effect", str(path), "--force", *options)
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    version = load(path)["patcher"]["appversion"]
+                    self.assertEqual(tuple(version[key] for key in ("major", "minor", "revision")), expected)
+            for options in (["--max-version", "9.1"], ["--max-version", "10.0.0"],
+                            ["--max-major", "8", "--max-version", "9.1.5"]):
+                self.assertNotEqual(self.call("new", "audio-effect", str(path), "--force", *options).returncode, 0)
 
 
 if __name__ == "__main__":

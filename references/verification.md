@@ -10,6 +10,8 @@ Review additional items that require domain knowledge: actual exact object argum
 
 Use a disposable Live Set with the target Live and Max versions. Record device name, host versions, what was checked and the actual observations. A successful load confirms only that the host accepts the patch; musical tests determine behavior.
 
+For a release claiming support across Live 12 and newer, exercise the oldest explicitly supported Live/Max pair and a current stable host. If targeting the Live 13 beta, test the requested beta separately and identify its exact build. Check feature availability against [the compatibility guide](compatibility.md); never infer runtime compatibility from the patch JSON's `appversion` metadata.
+
 | Area | Exercise | Passing observation |
 | --- | --- | --- |
 | General | Edit, load, enable/disable, duplicate, reopen Max Console | No missing object, dependency or initialization messages from this device; intended output on enable. |

@@ -1,9 +1,9 @@
 ---
 name: maxforlive-workbench
-description: Build, repair, review, and package original Max for Live devices for Ableton Live. Use for Max patchers (.maxpat), Max for Live devices (.amxd), synthesizers, samplers, granular instruments, drum machines, MIDI effects, arpeggiators, sequencers, audio effects, Live Object Model automation, device UI, and Live 12 MIDI Generators and Transformations. Includes a Python patch-builder, runnable scaffolds and structural verification.
+description: Build, repair, review, and package original Max for Live devices for Ableton Live 12 and newer using the target Max version. Use for .maxpat and .amxd devices, synthesizers, samplers, granular instruments, drum machines, MIDI effects, arpeggiators, sequencers, audio effects, Live Object Model automation, device UI, and MIDI Generators and Transformations. Includes a Max 9-first Python patch-builder, editable scaffolds, legacy compatibility and structural verification.
 license: MIT
 metadata:
-  version: "1.0.0"
+  version: "1.1.0"
 ---
 
 # Max for Live Workbench
@@ -12,7 +12,7 @@ Build the smallest complete device that meets the musical brief, with editable s
 
 ## 1. Establish the target
 
-- Determine the device type, Live/Max version, OS, available Max license, and required packages from the request or local environment. Ask only about choices that materially affect the result. When unknown, target core Max 8-compatible objects for standard devices, state the assumption, and verify newer features against the actual host.
+- Determine the device type, Live/Max version, OS, available Max license, and required packages from the request or local environment. When unspecified, target the current stable Ableton Live release and its bundled Max version (Max 9 for modern Live 12). Check [compatibility and release sources](references/compatibility.md) for version-sensitive features. If the user targets early Live 12 with Max 8.6, choose compatible objects and legacy JS. Ask only about choices that materially affect the result. State the assumed version and verify newer features against the host.
 - Separate track devices (Audio Effect, MIDI Effect, Instrument) from Live 12 clip MIDI Tools (Generator, Transformation). Use the corresponding native device template. Read [device lifecycle](references/device-lifecycle.md) for source and AMXD handling.
 - Identify musical behavior: signal or event flow, ranges and units, defaults, stereo behavior, note lifetime, timing, state recall, expected latency and dependencies. Preserve existing features and parameter identifiers when repairing a device.
 
@@ -26,9 +26,10 @@ Read only the relevant references, then inspect the linked official object docum
 | MIDI effects, arps, sequencers, clip tools | [MIDI and timing](references/midi-timing.md) |
 | Parameters, UI, state, Live API / LOM | [Live integration](references/live-integration.md) |
 | New/modified source, AMXD creation, distribution, compatibility | [Device lifecycle](references/device-lifecycle.md) |
+| Host version targets, newer Live releases, Max engine and API availability | [Compatibility and version checks](references/compatibility.md) |
 | Test plan and failure diagnosis | [Verification](references/verification.md) |
 
-Prefer built-in Max objects when they cover the need. Choose JavaScript, gen~, RNBO, or externals when justified by the algorithm and available authorization. Check the Max for Live license limitations before relying on them. Keep DSP at signal rate and musical note events under a deliberate scheduling policy. Use explicit `trigger` for ordering and instance-local names for buffers, sends, and receives.
+Prefer built-in Max objects when they cover the need. On Max 9 use `v8`/`v8ui` for new JavaScript when code is justified. Choose gen~, RNBO or externals when justified by the algorithm and available authorization. Check license and host-version limitations before relying on them. Keep DSP at signal rate and musical note events under a deliberate scheduling policy. Use explicit `trigger` for ordering and instance-local names for buffers, sends, and receives.
 
 ## 3. Author editable source
 
@@ -38,6 +39,7 @@ Use `scripts/patcher.py` with Python 3.10+ (standard library only), or hand-auth
 python SKILL_DIR/scripts/patcher.py new audio-effect StereoTrim.maxpat
 python SKILL_DIR/scripts/patcher.py new midi-effect MidiThrough.maxpat
 python SKILL_DIR/scripts/patcher.py new instrument SinePluck.maxpat
+python SKILL_DIR/scripts/patcher.py new audio-effect LegacyTrim.maxpat --max-version 8.6.2
 python SKILL_DIR/scripts/patcher.py validate StereoTrim.maxpat --kind audio-effect
 ```
 
@@ -50,7 +52,7 @@ The three scaffolds are stereo trim, raw MIDI passthrough and a velocity-sensiti
 ## 4. Validate, integrate, and test
 
 1. Run the structural validator on every `.maxpat` (including abstractions, using `--kind` for the device root). Fix errors and inspect warnings. The validator knows graph structure and selected host I/O markers; verify actual object availability, arguments, signal routing and DSP separately.
-2. Load the appropriate blank device in Live, edit in Max, transfer patch content while keeping the native device type, then save an `.amxd` through the host. Keep the patcher source. Use an existing native device's Save As workflow for edits. See the [integration procedure](references/device-lifecycle.md).
+2. Load the appropriate blank device in Live, edit in Max, transfer patch content while keeping the native device type, then save an `.amxd` through the host. Set the native device's minimum Live and Max version in the Patcher Inspector to match the actual required features. Keep the patcher source. Use an existing native device's Save As workflow for edits. See the [integration procedure](references/device-lifecycle.md).
 3. If a suitable host is available and the requested scope allows, exercise the device in a disposable Live Set, checking Max Console, musical behavior, state recall and multiple instances. Use the [verification matrix](references/verification.md). If the host is unavailable, deliver the source and identify exactly what remains untested.
 4. Freeze and save in Max for distribution when useful, and test the frozen device in a clean dependency context. Never create an AMXD by renaming JSON or writing an assumed binary header.
 

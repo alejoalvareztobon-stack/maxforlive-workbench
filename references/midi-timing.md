@@ -28,4 +28,6 @@ Use the native MIDI Generator or Transformation template. `live.miditool.in` pro
 
 Consult the target Live version's MIDI Tools guide for dictionary schemas and `live.miditool.*` messages. Typical note fields cover pitch, start time, duration, velocity, mute, probability, velocity deviation and release velocity. Use beat units for clip time, constrain values valid for the target API, keep durations positive, and retain fields unrelated to the transformation. Use the documented context for selected time range, pitch range, grid and scale. Repeated preview/apply should not unintentionally compound changes. Test empty selections, different clip lengths, nonzero selection offsets, multiple pitches at same onset, cancellation and undo.
 
+If the host provides a context seed, incorporate it into the tool's random generation so the preview remains reproducible. In Live 13 beta, distinguish step-sequencer clips from ordinary note clips before using LOM note methods; consult the [version-specific feature gates](compatibility.md).
+
 Docs: [Max for Live MIDI Tools](https://docs.cycling74.com/userguide/m4l/live_miditools/), [live.miditool.in](https://docs.cycling74.com/reference/live.miditool.in/), [live.miditool.out](https://docs.cycling74.com/reference/live.miditool.out/), [Ableton Live manual: Max for Live](https://www.ableton.com/en/manual/max-for-live/).

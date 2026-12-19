@@ -2,7 +2,7 @@
   "patcher": {
     "fileversion": 1,
     "appversion": {
-      "major": 8,
+      "major": 9,
       "minor": 0,
       "revision": 0,
       "architecture": "x64"
